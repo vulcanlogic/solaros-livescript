@@ -32,16 +32,14 @@ static void headerIs(const char *message, const char *key, bool want)
            (int)strnlen(message, 24), message, want);
 }
 
-static void buildIs(const char *path, const char *message, const char *want, const char *wantSender)
+static void buildIs(const char *path, const char *message, const char *want)
 {
     char out[PLUMB_MESSAGE_MAX + 1];
-    char sender[25];
-    const size_t length = plumbBuild(path, message, out, sizeof(out), sender, sizeof(sender));
+    const size_t length = plumbBuild(path, message, out, sizeof(out));
     assert(length == strlen(want));
     assert(!strncmp(out, want, length));
     assert(out[length] == 0);
-    assert(!strcmp(sender, wantSender));
-    printf("  build %s: \"%.*s\" (%zu) as %s\n", wantSender, (int)strnlen(out, 40), out, length, sender);
+    printf("  build: \"%.*s\" (%zu)\n", (int)strnlen(out, 40), out, length);
 }
 
 int main(void)
@@ -73,40 +71,39 @@ int main(void)
     /* the built message: the script's directory as wdir ahead of the
      * script's own headers, so a relative path lands next to the script */
     buildIs("/sdcard/scripts/demo.sc", "path: notes/todo.md\n",
-            "wdir:/sdcard/scripts\npath: notes/todo.md\n", "demo");
+            "wdir:/sdcard/scripts\npath: notes/todo.md\n");
     buildIs("/sdcard/scripts/demo.sc", "to: edit\npath: plumb.sc\nfocus: yes\n",
-            "wdir:/sdcard/scripts\nto: edit\npath: plumb.sc\nfocus: yes\n", "demo");
-    buildIs("/x/demo.sc", "\nbody only", "wdir:/x\n\nbody only", "demo");
+            "wdir:/sdcard/scripts\nto: edit\npath: plumb.sc\nfocus: yes\n");
+    buildIs("/x/demo.sc", "\nbody only", "wdir:/x\n\nbody only");
 
     /* the script's own wdir stands; a path with no directory sends none */
     buildIs("/sdcard/scripts/demo.sc", "wdir: /elsewhere\npath: x\n",
-            "wdir: /elsewhere\npath: x\n", "demo");
-    buildIs("demo.sc", "path: notes/todo.md\n", "path: notes/todo.md\n", "demo");
-    buildIs(NULL, "path: notes/todo.md\n", "path: notes/todo.md\n", "livescript");
+            "wdir: /elsewhere\npath: x\n");
+    buildIs("demo.sc", "path: notes/todo.md\n", "path: notes/todo.md\n");
+    buildIs(NULL, "path: notes/todo.md\n", "path: notes/todo.md\n");
 
     /* caps: an empty or over-cap message is not built; a message that fits
      * the cap alone goes as it is when the wdir line would push it over */
     {
         char out[PLUMB_MESSAGE_MAX + 1];
-        char sender[25];
         char big[PLUMB_MESSAGE_MAX + 2];
         memset(big, 'x', sizeof(big) - 1);
         big[sizeof(big) - 1] = 0;
-        assert(plumbBuild("/x/demo.sc", "", out, sizeof(out), sender, sizeof(sender)) == 0);
-        assert(plumbBuild("/x/demo.sc", big, out, sizeof(out), sender, sizeof(sender)) == 0);
+        assert(plumbBuild("/x/demo.sc", "", out, sizeof(out)) == 0);
+        assert(plumbBuild("/x/demo.sc", big, out, sizeof(out)) == 0);
         printf("  empty and over-cap messages rejected\n");
 
         char edge[PLUMB_MESSAGE_MAX + 1];
         memset(edge, 'y', sizeof(edge) - 1);
         edge[sizeof(edge) - 1] = 0;
-        const size_t length = plumbBuild("/sdcard/scripts/demo.sc", edge, out, sizeof(out), sender, sizeof(sender));
+        const size_t length = plumbBuild("/sdcard/scripts/demo.sc", edge, out, sizeof(out));
         assert(length == PLUMB_MESSAGE_MAX);
         assert(!strncmp(out, edge, length));
         printf("  cap-filling message goes as it is (%zu bytes)\n", length);
 
         /* a caller's buffer too small for the whole message: rejected */
         char small[16];
-        assert(plumbBuild("/x/demo.sc", "path: notes/todo.md\n", small, sizeof(small), sender, sizeof(sender)) == 0);
+        assert(plumbBuild("/x/demo.sc", "path: notes/todo.md\n", small, sizeof(small)) == 0);
         printf("  small caller buffer rejected\n");
     }
 

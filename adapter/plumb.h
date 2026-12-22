@@ -76,10 +76,8 @@ static bool plumbHasHeader(const char *message, const char *key)
 // files; an absolute path passes as it is. Over the cap with the wdir line,
 // the message goes as it is and the dispatcher judges it. Writes at most
 // cap-1 bytes and returns the message length, or 0 when the message is
-// empty, over the message cap, or does not fit in cap. The sender is
-// plumbSender()'s, for the drop slot and the routing log.
-static size_t plumbBuild(const char *path, const char *message, char *out, size_t cap,
-                         char *sender, size_t senderCap)
+// empty, over the message cap, or does not fit in cap.
+static size_t plumbBuild(const char *path, const char *message, char *out, size_t cap)
 {
     char dir[SOLAR_OS_NATIVE_STORAGE_PATH_MAX] = "";
     size_t prefix = 0;
@@ -89,7 +87,6 @@ static size_t plumbBuild(const char *path, const char *message, char *out, size_
     length = strlen(message);
     if (length == 0 || length > PLUMB_MESSAGE_MAX || length + 1 > cap)
         return 0;
-    plumbSender(path, sender, senderCap);
     const char *slash = strrchr(path != NULL ? path : "", '/');
     if (slash != NULL && !plumbHasHeader(message, "wdir"))
     {

@@ -660,7 +660,7 @@ static int scriptLoadFile(const char *name, uint8_t *buffer, int max)
 
 static int scriptPlumbAvailable(void)
 {
-    return ls.plumb != NULL && ls.plumb->post != NULL ? 1 : 0;
+    return ls.plumb != NULL && ls.plumb->dispatch != NULL ? 1 : 0;
 }
 
 // post the message as the script's sender: 1 when the dispatcher accepted
@@ -675,10 +675,15 @@ static int scriptPlumb(const char *message)
     char *posted = (char *)malloc(PLUMB_MESSAGE_MAX + 1);
     if (posted == NULL)
         return 0;
-    char sender[25];
-    const size_t length = plumbBuild(scriptPath, message, posted, PLUMB_MESSAGE_MAX + 1,
-                                     sender, sizeof(sender));
-    const int status = length != 0 && ls.plumb->post(sender, posted, length) == SOLAR_OS_NATIVE_OK ? 1 : 0;
+    const size_t length = plumbBuild(scriptPath, message, posted, PLUMB_MESSAGE_MAX + 1);
+    const solar_os_native_plumb_request_v1_t request = {
+        .body = posted,
+        .body_length = length,
+    };
+    solar_os_native_plumb_result_v1_t result;
+    const int status = length != 0 &&
+        ls.plumb->dispatch(&request, &result) == SOLAR_OS_NATIVE_OK &&
+        result.verdict == 0 ? 1 : 0; /* verdict 0 = delivered */
     free(posted);
     return status;
 }
