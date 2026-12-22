@@ -31,6 +31,7 @@
 #include "binding.h"
 #include "compile_progress.h"
 #include "script_executable.h"
+#include "plumb.h"
 
 #define LIVESCRIPT_VERSION "0.12.0"
 // The worker's stack, from the thread service (internal RAM, one block):
@@ -649,6 +650,37 @@ static int scriptLoadFile(const char *name, uint8_t *buffer, int max)
     }
     const uint32_t want = size < (uint32_t)max ? size : (uint32_t)max;
     return readContents(path, buffer, want) ? (int)want : -1;
+}
+
+// ---- plumb ----
+//
+// Handing content to other apps (SolarOS's plumb service): the script posts
+// one message in the /.plumb grammar and the shell's dispatcher routes it to
+// the target's open file or command line. The message is built in plumb.h.
+
+static int scriptPlumbAvailable(void)
+{
+    return ls.plumb != NULL && ls.plumb->post != NULL ? 1 : 0;
+}
+
+// post the message as the script's sender: 1 when the dispatcher accepted
+// it, 0 when the service is absent or the message is empty or over the cap.
+// Delivery is asynchronous: the dispatcher stages the drop, wakes its
+// consumer, and logs the routing outcome there.
+static int scriptPlumb(const char *message)
+{
+    livescriptStopIfRequested();
+    if (message == NULL || !scriptPlumbAvailable())
+        return 0;
+    char *posted = (char *)malloc(PLUMB_MESSAGE_MAX + 1);
+    if (posted == NULL)
+        return 0;
+    char sender[25];
+    const size_t length = plumbBuild(scriptPath, message, posted, PLUMB_MESSAGE_MAX + 1,
+                                     sender, sizeof(sender));
+    const int status = length != 0 && ls.plumb->post(sender, posted, length) == SOLAR_OS_NATIVE_OK ? 1 : 0;
+    free(posted);
+    return status;
 }
 
 // ---- solarOSmatouch's asm names ----
@@ -1817,6 +1849,8 @@ static void bindAll()
     bindFunction((char *)"void", (char *)"keepFrame", (char *)"int", (void *)scriptKeepFrame);
     bindFunction((char *)"void", (char *)"swapColorBytes", (char *)"int", (void *)scriptSwapColorBytes);
     bindFunction((char *)"int", (char *)"loadFile", (char *)"char*,uint8_t*,int", (void *)scriptLoadFile);
+    bindFunction((char *)"int", (char *)"plumb", (char *)"char*", (void *)scriptPlumb);
+    bindFunction((char *)"int", (char *)"plumbAvailable", NULL, (void *)scriptPlumbAvailable);
     bindFunction((char *)"void", (char *)"setPixelSize", (char *)"int", (void *)scriptSetPixelSize);
     bindFunction((char *)"void", (char *)"setPixelsize", (char *)"int", (void *)scriptAsmSetPixelSize);
     bindFunction((char *)"uint16_t", (char *)"color565", (char *)"int,int,int", (void *)scriptColor565);

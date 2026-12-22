@@ -88,6 +88,8 @@ bool livescriptConnect()
     ls.fb = service<solar_os_native_framebuffer_api_v1_t>(SOLAR_OS_NATIVE_FRAMEBUFFER_SERVICE,
                                                          SOLAR_OS_NATIVE_FRAMEBUFFER_ABI,
                                                          THROUGH(solar_os_native_framebuffer_api_v1_t, set_pixel_size));
+    ls.plumb = service<solar_os_native_plumb_api_v1_t>(SOLAR_OS_NATIVE_PLUMB_SERVICE, SOLAR_OS_NATIVE_PLUMB_ABI,
+                                                       THROUGH(solar_os_native_plumb_api_v1_t, post));
     shellIO = service<solar_os_native_shell_io_api_v1_t>(SOLAR_OS_NATIVE_SHELL_IO_SERVICE,
                                                          SOLAR_OS_NATIVE_SHELL_IO_ABI,
                                                          THROUGH(solar_os_native_shell_io_api_v1_t, flush));

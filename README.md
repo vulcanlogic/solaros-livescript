@@ -105,6 +105,7 @@ and MP3 files on firmware with the corresponding codecs.
 | `int touchWidth()`, `int touchHeight()` | the size of the touch coordinates (the screen's, once `enableGraphicMode()` has run; 800 x 480 before), to place zones whatever the display |
 | `void swapColorBytes(int on)` | 1 makes `color565()` and `hsv2()` return high-byte-first pixels. It also selects high-byte-first pixels for `enableGraphicMode()`. Set 0 to restore the defaults |
 | `int loadFile(char *name, uint8_t *buffer, int max)` | read up to `max` bytes into `buffer`. A bare filename resolves next to the running `.sc` or `.bin`. Returns the number of bytes read or -1 on error |
+| `int plumb(char *message)`, `int plumbAvailable()` | hand a message to the shell's plumb dispatcher (below): 1 when the dispatcher takes the message, 0 when the service is absent or the message is empty or over the 2048-byte cap |
 | `int argc`, `int arg(int i)`, `float argf(int i)`, `char *argstr(int i)` | the script's arguments, as in `livescript run game.sc 1` |
 | `uint8_t *wad`, `int wadLoaded`, `int wadFind(char *name)`, `int wadSprite(char *prefix, int frame, int angle)` | load the PWAD or IWAD next to the script before `main()`. `game.sc`, `game.bin`, and, since 0.8.1, Playground's cached `game.sc.playground.bin` load `game.wad`. `wadFind()` returns where a lump starts in `wad[]`, or -1 |
 | `void setResolution(r)` with `M800x480`, `M400x240`, `M266x160`, `M200x120`, `M160x96` or `W400x240` | solarOSmatouch's resolutions: a pixel size, or 400x240 centred on the panel at one panel pixel each |
@@ -165,6 +166,7 @@ Both games use a keyboard for controls.
 | [gt32.sc](examples/gt32.sc) | the compiler's CitySandbox port. Keep [gt32.wad](examples/gt32.wad) next to the script. Use the arrows or Q/D/Z/S to move, Enter or E to select, Space to brake, and Escape for the title screen |
 | [driftwing.sc](examples/driftwing.sc), [gameboy.sc](examples/gameboy.sc), [ironforge.sc](examples/ironforge.sc), [lumenfall.sc](examples/lumenfall.sc), [mazechase.sc](examples/mazechase.sc), [neonracer.sc](examples/neonracer.sc), [prismbreak.sc](examples/prismbreak.sc), [valmora.sc](examples/valmora.sc), [valmoralow.sc](examples/valmoralow.sc), [vault13h.sc](examples/vault13h.sc), [wickwire.sc](examples/wickwire.sc), [wickwirelow.sc](examples/wickwirelow.sc) | solarOSmatouch's games, copied by `tools/make_games.py`. Keep each WAD next to its script. They draw for an 800x480 panel with the framebuffer service |
 | [hello.sc](examples/hello.sc), [blink.sc](examples/blink.sc) | text only, from any shell |
+| [plumb.sc](examples/plumb.sc) | hands its own file to the editor through the plumb dispatcher, from any shell |
 | [terminal.sc](examples/terminal.sc) | writing on the terminal: `printf()`, `printfln()`, a table of numbers, a timing |
 | [textcolors.sc](examples/textcolors.sc) | text on the screen in colours and four sizes (`textColor()`, `textSize()`) over a moving rainbow. Any key ends it |
 | [keyboard.sc](examples/keyboard.sc) | the keyboard: `keyHeld()` moves a square with the arrows or Z/Q/S/D, `readKey()` writes what you type. Escape ends it |
@@ -213,6 +215,19 @@ Wi-Fi on first (`wifi on`). TCP, TLS and UDP require the firmware's
 
 [net.sc](examples/net.sc) prints the board's address, a ping, and a page over HTTP and HTTPS.
 [ntpclock.sc](examples/ntpclock.sc) sets a clock from `pool.ntp.org` over UDP and keeps it with `millis()`, asking again every 15 minutes: a dial, the time and the date, sized to the screen. Its argument is the time zone in hours (`livescript run ntpclock.sc 1`, `5.5`).
+
+### Plumb
+
+Through SolarOS's plumb service: the script hands content to other apps instead of opening it itself. `plumb()` posts one message in the `/.plumb` grammar: `key:value` headers, an optional blank line, then an optional body, at most 2048 bytes.
+
+```c
+plumb("to: edit\npath: notes/todo.md\nline: 32\n");
+plumb("url: mailto:someone@example.net\n\nSee the attached log.\n");
+```
+
+The dispatcher resolves the destination through `/.plumb/routes` and `/.plumb/targets`: the `to:` address, a `url:` scheme, or the `path:` extension. A relative `path:` resolves next to the running `.sc` or `.bin` (the dispatcher receives it as `wdir`), as `loadFile()` finds files; an absolute path passes as it is. The message goes out without taking the display; write `focus: yes` in the message when the target should come up now. The sender is the script's name without its `.sc` or `.bin`, lowercased: `pinger.sc` posts as `pinger`. `plumb()` reports that the dispatcher took the message, not that the target opened it; the routing outcome lands in `/.plumb/log`. Without the service, `plumbAvailable()` gives 0, `plumb()` gives 0, and the script continues standalone.
+
+[plumb.sc](examples/plumb.sc) hands its own file to the editor.
 
 ### Sound
 
