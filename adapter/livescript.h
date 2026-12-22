@@ -19,6 +19,7 @@
 #include "solar_os_native_time_abi.h"
 #include "solar_os_native_code_abi.h"
 #include "solar_os_native_framebuffer_abi.h"
+#include "solar_os_native_plumb_abi.h"
 
 struct LiveScriptHost
 {
@@ -38,6 +39,7 @@ struct LiveScriptHost
     const solar_os_native_input_api_v1_t *input;        // optional: the keyboard
     const solar_os_native_code_api_v1_t *code;          // optional (proposed): running compiled code
     const solar_os_native_framebuffer_api_v1_t *fb;     // optional (proposed): the panel's frame buffer
+    const solar_os_native_plumb_api_v1_t *plumb;        // optional: handing files and URLs to other apps (plumb())
 };
 
 extern LiveScriptHost ls;
