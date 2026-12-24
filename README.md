@@ -104,7 +104,8 @@ and MP3 files on firmware with the corresponding codecs.
 | `int touchIn(int x0, int y0, int x1, int y1)` | 1 while the finger is in that rectangle (x0 <= x < x1, y0 <= y < y1): a key of a game pad drawn on the screen |
 | `int touchWidth()`, `int touchHeight()` | the size of the touch coordinates (the screen's, once `enableGraphicMode()` has run; 800 x 480 before), to place zones whatever the display |
 | `void swapColorBytes(int on)` | 1 makes `color565()` and `hsv2()` return high-byte-first pixels. It also selects high-byte-first pixels for `enableGraphicMode()`. Set 0 to restore the defaults |
-| `int loadFile(char *name, uint8_t *buffer, int max)` | read up to `max` bytes into `buffer`. A bare filename resolves next to the running `.sc` or `.bin`. Returns the number of bytes read or -1 on error |
+| `int loadFile(char *name, uint8_t *buffer, int max)` | read up to `max` bytes into `buffer`. Returns the number of bytes read or -1 on error. **A file's name**, here and in `playSound()`, `loadJpeg()`, `uiImage()`, `uiCanvasSave()`: a name that starts with `/` is a path of its own (`/sd/photos/a.jpg`); any other is from the folder of the running `.sc` or `.bin` (`a.jpg` next to it, `pictures/a.jpg`, `../a.jpg`), then, when it is not there, from the shell's directory |
+| `uint16_t *loadJpeg(char *file)`, `int imageWidth()`, `int imageHeight()`, `freeImage(uint16_t *pixels)` | a picture file's pixels, read by SolarOS's `image` service: a JPEG (baseline or progressive), a PNG, a GIF or a WebP file of up to 2 million pixels and 4 MB (`loadPicture()` is the same function). The pixels are in the frame's colours, row after row, no larger than the script's frame: a larger picture is brought down to it, its proportions kept, each pixel the average of those it covers, and a photograph's EXIF orientation is followed. `imageWidth()` and `imageHeight()` are the size it has. 0 when the file cannot be shown (the terminal says why). Up to 8 pictures held; `freeImage()` gives one back, the script's end all of them |
 | `int argc`, `int arg(int i)`, `float argf(int i)`, `char *argstr(int i)` | the script's arguments, as in `livescript run game.sc 1` |
 | `uint8_t *wad`, `int wadLoaded`, `int wadFind(char *name)`, `int wadSprite(char *prefix, int frame, int angle)` | load the PWAD or IWAD next to the script before `main()`. `game.sc`, `game.bin`, and, since 0.8.1, Playground's cached `game.sc.playground.bin` load `game.wad`. `wadFind()` returns where a lump starts in `wad[]`, or -1 |
 | `void setResolution(r)` with `M800x480`, `M400x240`, `M266x160`, `M200x120`, `M160x96` or `W400x240` | solarOSmatouch's resolutions: a pixel size, or 400x240 centred on the panel at one panel pixel each |
@@ -168,6 +169,8 @@ Both games use a keyboard for controls.
 | [terminal.sc](examples/terminal.sc) | writing on the terminal: `printf()`, `printfln()`, a table of numbers, a timing |
 | [textcolors.sc](examples/textcolors.sc) | text on the screen in colours and four sizes (`textColor()`, `textSize()`) over a moving rainbow. Any key ends it |
 | [keyboard.sc](examples/keyboard.sc) | the keyboard: `keyHeld()` moves a square with the arrows or Z/Q/S/D, `readKey()` writes what you type. Escape ends it |
+| [checkerball.sc](examples/checkerball.sc) | a red and white checkered ball that turns and bounces in a room of lines, sized from `width` and `height` and timed by `millis()`: the same picture on any screen. Only what the ball covered is drawn again at each frame. `q` or Esc ends it, and the terminal says how many frames a second it drew |
+| [jpeg/jpeg.sc](examples/jpeg/jpeg.sc) | a photograph on the screen without the toolkit: `loadJpeg()`, its pixels copied into `display[]`. `livescript run jpeg.sc /sd/a.jpg` shows another file |
 
 The three simple examples in QEMU's colour board (480x320): the terminal, text in colours and sizes, the keyboard's start screen.
 
@@ -250,6 +253,7 @@ The tutorial's applications on a 480 x 320 screen (pictures drawn by the library
 | ![Its File menu](docs/ui/8_paint_menu.png)<br>**Its File menu** | ![Its list of shapes](docs/ui/8_paint_list.png)<br>**Its list of shapes** |
 | ![9. The console look](docs/ui/c800_7_calculator.png)<br>**9. The console look** · every example again in [examples/ui/console](examples/ui/console) | ![A panel in the console look](docs/ui/c800_9_panel.png)<br>**A panel in it** · [9_panel.sc](examples/ui/console/9_panel.sc) |
 | ![A question in the console look](docs/ui/c800_2_quit_question.png)<br>**Step 2 in the console look** · [2_quit.sc](examples/ui/console/2_quit.sc) | ![The paint application in the console look](docs/ui/c800_8_paint_menu.png)<br>**Step 8 in the console look** · [8_paint.sc](examples/ui/console/8_paint.sc) |
+| ![10. A gallery](docs/ui/10_gallery_chosen.png)<br>**10. Pictures and a list** · [10_gallery.sc](examples/ui/10_gallery.sc) | ![The compact look](docs/ui/k_8_paint_list.png)<br>**The compact look** (`uiTheme(2)`) |
 
 | | |
 |---|---|
@@ -282,6 +286,21 @@ The tutorial's applications on a 480 x 320 screen (pictures drawn by the library
 
 The console look's texts are in Antonio (SIL Open Font License; its licence is in the compiler's `src/script_ui_font_console.h`).
 
+**Pictures.** `uiImage()` shows a BMP file by itself, and any other picture (a JPEG, a PNG, a GIF, a WebP) through SolarOS's `image` service, brought down to the widget's size. [photos.sc](examples/ui/photos.sc) shows four photographs of real places (in the public domain: [CREDITS.txt](examples/ui/CREDITS.txt)) chosen from a list, at a size chosen in a dropdown list; [console/photos.sc](examples/ui/console/photos.sc) is the same in the console look, with the files of the folder above (`"../fuji.jpg"`); [picture.sc](examples/ui/picture.sc) shows one picture at three sizes.
+
+![Three photographs in uiImage() widgets, on SolarOS 4.19.8](docs/ui/solaros_pictures.png)
+
+(SolarOS 4.19.8 on a MaTouch 5": three `uiImage()` widgets of 400 x 266, 240 x 160 and 120 x 180.)
+
+**The settings.** [settings.sc](examples/ui/settings.sc) is SolarOS's settings as an application, in the console look: the screen (brightness, the keyboard's light, the terminal's colours, the sleep, the power profile), sound and the clock (volume, mute, the output, the time zone, the clock set from the network), Wi-Fi (on or off, now and at the start, the networks around in a window, Connect, Disconnect, Forget) and the Bluetooth keyboard (at the start, its layout, key repeat, pairing). Every control is one of SolarOS's own services: see [The board's settings](#the-boards-settings). Its layout comes from the screen's size.
+
+| | |
+|---|---|
+| ![The settings: the screen](docs/ui/c800_settings_screen.png) | ![The settings: the networks found](docs/ui/c800_settings_networks.png) |
+| ![The settings: sound and the clock](docs/ui/c800_settings_sound.png) | ![The settings: the keyboard](docs/ui/c800_settings_keyboard.png) |
+
+(These four pictures show the application's pages with sample values, drawn by the same toolkit on an 800 x 480 screen; they are not readings of a board. On a board without a speaker or a keyboard light, those controls are greyed.)
+
 [examples/ui/console](examples/ui/console): every example below in the console look, and `9_panel.sc`, a home-control panel whose night mode changes the scheme's accent. [examples/ui](examples/ui): `1_hello.sc` (a button and a message), `2_quit.sc` (a question, a key), `3_textbox.sc`, `4_counter.sc`, `5_options.sc` (a checkbox and a slider), `6_colors.sc` (the properties). [paint.sc](examples/paint.sc): a paint application with File and Help menus, dropdown lists for the shape, the brush's size and the colour, and drawings saved and opened. [calculator.sc](examples/calculator.sc): a calculator of 22 buttons placed from the screen's size, with decimals, the square root, %, sine and cosine, one function for its keys, coloured through their properties.
 
 ### Sound files
@@ -291,12 +310,46 @@ On SolarOS's audio file player (the `media.audio` service).
 | | |
 |---|---|
 | `int playSound(char *file, int volume)` | starts a WAV or MP3 file (MP3 when the firmware has the codecs) in the background. A bare name is next to the script, as with `loadFile()`. Volume 0 to 100, or -1 for the board's own volume. Returns 0 on start, -1 if the file is missing or unplayable or the output is busy |
+| `int soundVolume(int volume)` | changes the volume of the file playing, at once (0 to 100), on the output device it opened; when the script ends that device goes back to the board's own volume. Returns 0, or -1 when no file plays or the firmware cannot change it |
 | `stopSound()`, `int soundPlaying()` | stops it; 1 while it plays |
 
 - One file at a time: `playSound()` stops the one playing. It plays on a worker of the thread service, pinned to core 0, pauses while another app is in front, and stops when the script ends. `playSound()` waits up to 2 s for the first successful write to the audio output. `playSound()` and `stopSound()` can be called from the script's tasks: they are serialized.
-- The board has one audio output: while the synthesizer plays (`playMusic()`, a held `noteOn()`), a file cannot, and `playSound()` returns -1. Stop the music first.
+- The board has one audio output: while the synthesizer plays (`playMusic()`, a held `noteOn()`), a file cannot, and `playSound()` returns -1. Stop the music first. A short tone of the tone queue (an application's press chirp) is waited for: `playSound()` starts the file once it is over.
 
 [sounds.sc](examples/sounds.sc) plays [chime.wav](examples/chime.wav) at a tap or `s` while a ball bounces; `m` starts and stops the music.
+
+[examples/player](examples/player): a WAV player with a playlist (`uiList()`), a cover for each track (`uiImage()`, BMP files), Back, Play, Stop and Next, and a volume slider that changes the track playing (`soundVolume()`); the tracks follow one another. In the three looks: [player.sc](examples/player/player.sc) (console), [player_classic.sc](examples/player/player_classic.sc) and [player_compact.sc](examples/player/player_compact.sc) (laid out from `uiRowHeight()`). The music is CC0 ([CREDITS.txt](examples/player/CREDITS.txt)). Copy the folder to the board and run `livescript run player/player.sc`.
+
+| | | |
+|---|---|---|
+| ![The player, console look](docs/ui/c_player.png) | ![The player, classic look](docs/ui/player.png) | ![The player, compact look](docs/ui/k_player.png) |
+
+### The board's settings
+
+What a settings application shows and changes, on SolarOS's own services (`parameters`, `backlight`, `display`, `media.audio.routes`, `power`, `battery`, `wifi`, `clock`, `ble.keyboard`, `board`). A change goes through SolarOS, which keeps it as its commands do (`setterm`, `volume`, `wifi`, `power`): the script stores nothing. On a firmware or a board without one of them, the functions that read give -1 (or `""`), and those that change do nothing and give -1; the others give 0 when SolarOS took the change.
+
+| | |
+|---|---|
+| `int brightness()`, `setBrightness(int percent)` | the screen's brightness, 0 to 100 (SolarOS's `display.display0.brightness` parameter); -1 on a board that cannot dim its screen |
+| `int backlight()`, `int backlightFollows()`, `setBacklight(int percent)` | the keyboard's light, on the boards that have one; `setBacklight(-1)`: it follows the screen's brightness |
+| `int termColor(int role)`, `setTermColor(int role, int rgb)` | the terminal's colours, 0xRRGGBB: role 0 the text, 1 the background |
+| `int volume()`, `setVolume(int percent)`, `int muteVolume()`, `beep()` | the shared volume, 0 to 100; `muteVolume()` turns the sound off, or back to the level it had, and returns the level now; `beep()` plays two short notes at that volume |
+| `int audioOutputs()`, `char *audioOutputName(int i)`, `int audioOutput()`, `setAudioOutput(int i)` | the outputs (the speaker, a Bluetooth one...), the one chosen, -1 when SolarOS chooses by itself; `setAudioOutput(-1)` gives the choice back to it |
+| `int powerProfile()`, `setPowerProfile(int n)` | 0 performance, 1 balanced, 2 battery, 3 low power |
+| `int idleSleep()`, `setIdleSleep(int seconds)` | how long without a key before the board sleeps; 0: never |
+| `int batteryPercent()`, `int batteryCharging()` | the battery, on a board with a gauge |
+| `int wifiOn()`, `setWifi(int on)`, `int wifiAtStart()`, `setWifiAtStart(int on)` | the radio, now and at the board's start |
+| `int wifiState()`, `char *wifiName()`, `int wifiSignal()`, `char *wifiAddress()` | 2 connected (it has an address), 1 joining, 0 no network; the network's name, its signal in dBm, the board's address |
+| `int wifiScan()`, `char *wifiFound(int i)`, `int wifiFoundSignal(int i)`, `int wifiFoundLocked(int i)`, `int wifiFoundSaved(int i)` | the networks around, the strongest first, a name once (a few seconds; at most 24): how many, then each one's name, signal, whether it asks for a password, and whether it is the one SolarOS joins by itself |
+| `int wifiConnect(char *name, char *password)`, `wifiDisconnect()`, `wifiForget()` | joins and waits up to 15 s for an address: 0 connected, -1 not (SolarOS goes on trying). SolarOS keeps the network and its password. With `""` as the password: an open network, or the one SolarOS joins by itself, with the password it has (another network SolarOS knows is refused rather than have its password replaced by none). `wifiForget()` forgets the network kept |
+| `char *timeNow()`, `char *timeZone()`, `int setTimeZone(char *zone)`, `int setTimeServer(char *server)` | the local time (`2026-12-24 18:05:09`); the zone as SolarOS keeps it: `UTC`, `UTC+1`, `Europe/Berlin` (the only city SolarOS 4.19.8 knows by name) or a POSIX rule such as `GMT0BST,M3.5.0/1,M10.5.0`; `setTimeZone()` gives -1 for anything else; `setTimeServer()` sets the clock from that server now (up to 10 s), `""`: SolarOS's own |
+| `int bleState()`, `char *bleKeyboard()` | the Bluetooth keyboard: 0 off since the start, 1 on, 2 pairing, 3 connected; and SolarOS's own words for it |
+| `int bleAtStart()`, `setBleAtStart(int n)`, `blePair()`, `bleForget()` | at the board's start: 0 as the board is made, 1 on, 2 off (it applies at the next start); pairing; the keyboard paired forgotten |
+| `int keyboardLayout()`, `setKeyboardLayout(int n)`, `char *keyboardLayoutName(int n)` | the layout's number; its name (`us`, `de`, `fr`...), `""` after the last one: the list is SolarOS's |
+| `int keyRate()`, `int keyDelay()`, `setKeyRepeat(int rate, int delay)` | a key held repeats `rate` times a second (0: it does not) after `delay` ms |
+| `char *boardName()`, `char *osVersion()` | the board, and the firmware's version |
+
+A function that gives a text gives it until the next one is called: copy it to keep it.
 
 See the [language reference](https://github.com/hpwit/new-parser#readme) and
 [shader guide](https://github.com/hpwit/new-parser/blob/main/docs/shaders.md)
@@ -307,8 +360,9 @@ for ESPLiveScript 2 syntax and shader intrinsics.
 | | |
 |---|---|
 | `compiler/` | the compiler, a pinned git submodule of [hpwit/new-parser](https://github.com/hpwit/new-parser) |
-| `patches/compiler/` | SolarOS changes applied to a staged copy of the compiler source during the build |
-| `adapter/` | the SolarOS side: `main.cpp` (the command), `platform.cpp` (heap, stdio, C++ lifetimes on the services), `sscanf.cpp`, `idf/` (the ESP-IDF names the compiler uses) |
+| `patches/compiler/` | SolarOS changes applied to a staged copy of the compiler source during the build (none at the moment: the compiler has them) |
+| `adapter/` | the SolarOS side: `main.cpp` (the command), `platform.cpp` (heap, stdio, C++ lifetimes on the services), `images.cpp` (pictures on the `image` service), `settings.cpp` (the board's settings), `sound.cpp`, `clips.cpp`, `ports.cpp`, `sscanf.cpp`, `idf/` (the ESP-IDF names the compiler uses) |
+| `tools/check.sh`, `tools/hostcheck/` | every example compiled on this computer with the names the adapter gives the scripts, as `livescript check` does on the board |
 | `module.toml` | the package manifest |
 | `build.py`, `CMakeLists.txt` | the build, after SolarOS's Lua module |
 
@@ -335,3 +389,5 @@ only `solar_os_native_host_v1`. The [host ABI notes](docs/host-hooks.md) describ
 uses.
 
 To follow the compiler: `git submodule update --remote compiler`.
+
+`tools/check.sh` builds `tools/hostcheck/lscheck` (the compiler, for this computer, with the adapter's names) and compiles every script of `examples/` with it: a script that no longer compiles, or uses a name the adapter does not give, is found without a board.

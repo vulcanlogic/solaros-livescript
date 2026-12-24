@@ -33,6 +33,7 @@ struct LiveScriptHost
     const solar_os_native_wifi_api_v1_t *wifi;          // optional: the board's address (netLocalIP())
     const void *voice;                                  // optional: the synthesizer (audio.voice), sound.cpp
     const void *audio;                                  // optional: sound files (media.audio), clips.cpp
+    const void *routes;                                 // optional: the output's volume (media.audio.routes), clips.cpp
     const solar_os_native_display_lease_api_v1_t *lease; // optional: borrowing the screen
     const solar_os_native_gfx_api_v1_t *gfx;            // optional: drawing on it
     const solar_os_native_input_api_v1_t *input;        // optional: the keyboard
@@ -45,6 +46,11 @@ extern LiveScriptHost ls;
 // Looks the services up; false (with a message written) when a required one
 // is missing.
 bool livescriptConnect();
+// Another service, by its name (the optional ones of images.cpp and
+// settings.cpp); `through`: the table's size up to the last function used.
+// NULL: this firmware has none, or an older one.
+const void *livescriptService(const char *name, uint32_t abi, size_t through);
+#define LIVESCRIPT_THROUGH(type, field) (offsetof(type, field) + sizeof(((type *)0)->field))
 
 struct executable;
 
@@ -69,12 +75,27 @@ void livescriptResumeSound();
 // Sound files (clips.cpp): playSound(), one at a time, on a worker; the
 // same begin/end around each run and pause/resume around a foreground switch.
 void livescriptClipsBind();
-void livescriptClipsBegin(const void *audioApi);
+void livescriptClipsBegin(const void *audioApi, const void *routesApi);
 void livescriptClipsEnd();
 void livescriptPauseClips();
 void livescriptResumeClips();
-// a file named by the script: a bare name next to the script, as loadFile()
+// A file named by the script, as loadFile() finds it: a name that starts
+// with / is a path of its own, any other is from the script's folder
+// ("boom.wav", "pictures/a.jpg", "../a.jpg"), then, when it is not there,
+// from the shell's directory. False when there is no such file.
 bool livescriptScriptFile(const char *name, char *out, size_t size);
+// Pictures (images.cpp): loadJpeg() and the applications' uiImage(), on
+// SolarOS's image service. The pixels are malloc()ed RGB565, no larger than
+// fitW x fitH (0: the picture's own size); NULL when the file cannot be
+// shown (said in the terminal).
+void livescriptImagesBind();
+void livescriptImagesEnd();
+uint16_t *livescriptLoadPicture(const char *name, int fitW, int fitH, bool swapped, int *w, int *h);
+// the frame's size and byte order, for loadJpeg() (main.cpp)
+void livescriptFrame(int *w, int *h, bool *swapped);
+// The board's settings (settings.cpp): brightness, volume, Wi-Fi, the
+// clock, the Bluetooth keyboard, power, for a settings application.
+void livescriptSettingsBind();
 
 // the script running (NULL: none), for its tasks' checks
 executable *livescriptRunning();

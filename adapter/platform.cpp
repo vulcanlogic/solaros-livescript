@@ -9,6 +9,7 @@
 // the few C functions the host exports (memcpy, strlen, setjmp...).
 #include "solar_os_native_synth_abi.h"
 #include "solar_os_native_audio_abi.h"
+#include "solar_os_native_audio_routes_abi.h"
 #include "script_tasks.h"
 #include "livescript.h"
 #include "solar_os_native_shell_io_abi.h"
@@ -51,6 +52,13 @@ static const T *service(const char *name, uint32_t abi, size_t through)
 
 #define THROUGH(type, field) (offsetof(type, field) + sizeof(((type *)0)->field))
 
+// a service this file does not keep (images.cpp, settings.cpp): NULL when
+// the firmware has none, or an older one that ends before `through` bytes
+const void *livescriptService(const char *name, uint32_t abi, size_t through)
+{
+    return ls.host != NULL ? service<void>(name, abi, through) : NULL;
+}
+
 bool livescriptConnect()
 {
     ls.host = solar_os_native_host_v1();
@@ -76,6 +84,8 @@ bool livescriptConnect()
                                                       THROUGH(solar_os_native_voice_api_v1_t, all_notes_off));
     ls.audio = service<solar_os_native_audio_api_v1_t>(SOLAR_OS_NATIVE_AUDIO_SERVICE, SOLAR_OS_NATIVE_AUDIO_ABI,
                                                       THROUGH(solar_os_native_audio_api_v1_t, play));
+    ls.routes = service<solar_os_native_audio_routes_api_v1_t>(SOLAR_OS_NATIVE_AUDIO_ROUTES_SERVICE,
+        SOLAR_OS_NATIVE_AUDIO_ROUTES_ABI, THROUGH(solar_os_native_audio_routes_api_v1_t, set_volume));
     ls.lease = service<solar_os_native_display_lease_api_v1_t>(SOLAR_OS_NATIVE_DISPLAY_LEASE_SERVICE,
                                                               SOLAR_OS_NATIVE_DISPLAY_LEASE_ABI,
                                                               THROUGH(solar_os_native_display_lease_api_v1_t, close));
